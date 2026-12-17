@@ -39,6 +39,37 @@ export function handleExtensions(action, params, deadline) {
   return createExtensionsControl({ AddonManager })(action, params, deadline);
 }
 
+// Panel settings page: list/toggle/remove installed extensions through the same
+// AddonManager checks as the CLI, and open Firefox's native Add-ons Manager or
+// AMO in a regular tab for installing extensions such as Bitwarden.
+export function createExtensionsUI({ handleExtensions, openAddonsManager, openURL, now = Date.now }) {
+  return async (win, data) => {
+    const action = data?.action;
+    const fail = reason => ({ ok: false, action, error: 'management_failed', reason });
+    const deadline = now() + 15000;
+    if (action === 'open-manager') { openAddonsManager(win); return { ok: true, action }; }
+    if (action === 'browse') { openURL(win, 'https://addons.mozilla.org/firefox/'); return { ok: true, action }; }
+    if (!['list', 'enable', 'disable', 'remove'].includes(action)) return fail('invalid');
+    if (action === 'list') {
+      const result = await handleExtensions('list', {}, deadline);
+      return result.error ? fail(result.reason) : { ok: true, action: 'list', state: { items: result.items } };
+    }
+    if (typeof data.id !== 'string' || !data.id || data.id.length > 256) return fail('invalid');
+    const result = await handleExtensions(action, { id: data.id }, deadline);
+    if (result.error) return fail(result.reason);
+    const listed = await handleExtensions('list', {}, deadline);
+    return listed.error ? { ok: true, action, id: data.id, result, state: null }
+      : { ok: true, action, id: data.id, result, state: { items: listed.items } };
+  };
+}
+export function handleExtensionsUI(win, data) {
+  return createExtensionsUI({
+    handleExtensions,
+    openAddonsManager: w => w.BrowserAddonUI.openAddonsMgr(),
+    openURL: (w, url) => w.openTrustedLinkIn(url, 'tab'),
+  })(win, data);
+}
+
 
 // Local XPI only; use the same permission/signature/policy UI as install-from-file.
 export function createLocalExtensionInstall({ AddonManager, fileForPath, compare, setTimeout, clearTimeout }) {

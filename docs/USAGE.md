@@ -2,6 +2,10 @@
 
 Build and open the app using [BUILDING](BUILDING.md). The conversation panel and browser are part of the same app. Browser control does not require a model account; sending a model request does.
 
+## Extensions and browser features
+
+The panel's settings include an Extensions page for listing installed Firefox extensions and enabling, disabling, or removing them. Installing new extensions (for example, Bitwarden) and approving their permissions stays in Firefox's native Add-ons Manager, available from the same page, or from the Firefox Add-ons site opened in a normal tab. The page never installs code or approves permissions on its own.
+
 ## Choose a model connection
 
 Use the panel's settings to enter a supported provider API key, connect a ChatGPT subscription through its interactive sign-in flow, or register an OpenAI-compatible server's `/v1` address and model name. Beside does not install a local model server. Registration and a stored key do not prove that a server is reachable or a key is valid.
