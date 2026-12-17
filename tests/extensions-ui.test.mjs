@@ -4,7 +4,9 @@ import { createExtensionsUI } from '../browser/BesideExtensions.sys.mjs';
 
 test('extension settings UI lists installed add-ons and delegates enable/disable/remove', async () => {
   const calls = [];
-  const items = [{ id: 'bitwarden@bitwarden.com', name: 'Bitwarden Password Manager', version: '2026.12', active: true, userDisabled: false, canEnable: false, canDisable: true, canRemove: true }];
+  const items = [{ id: 'bitwarden@bitwarden.com', name: 'Bitwarden Password Manager', version: '2026.12', active: true, userDisabled: false, canEnable: false, canDisable: true, canRemove: true },
+    { id: 'formautofill@mozilla.org', name: 'Form Autofill', version: '1.0.1', active: true, userDisabled: false, canEnable: false, canDisable: true, canRemove: false, locked: true }];
+  const visibleItems = [items[0]];
   const ui = createExtensionsUI({
     handleExtensions: async (action, params) => {
       calls.push([action, params]);
@@ -17,12 +19,12 @@ test('extension settings UI lists installed add-ons and delegates enable/disable
     now: () => 1000,
   });
   const win = {};
-  assert.deepEqual(await ui(win, { action: 'list' }), { ok: true, action: 'list', state: { items } });
+  assert.deepEqual(await ui(win, { action: 'list' }), { ok: true, action: 'list', state: { items: visibleItems } });
   assert.deepEqual(await ui(win, { action: 'disable', id: items[0].id }), {
-    ok: true, action: 'disable', id: items[0].id, result: { id: items[0].id, status: 'disabled' }, state: { items },
+    ok: true, action: 'disable', id: items[0].id, result: { id: items[0].id, status: 'disabled' }, state: { items: visibleItems },
   });
   assert.deepEqual(await ui(win, { action: 'remove', id: items[0].id }), {
-    ok: true, action: 'remove', id: items[0].id, result: { id: items[0].id, status: 'removed' }, state: { items },
+    ok: true, action: 'remove', id: items[0].id, result: { id: items[0].id, status: 'removed' }, state: { items: visibleItems },
   });
   assert.deepEqual(await ui(win, { action: 'enable', id: 'missing@example.com' }), {
     ok: false, action: 'enable', error: 'management_failed', reason: 'not_found',
