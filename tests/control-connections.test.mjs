@@ -56,7 +56,8 @@ test("empty, unavailable and nonpersistent snapshots remain distinct; projection
   snapshot = { available: false, persistent: true, local: [] };
   assert.equal((await dispatch("connections.list")).available, false);
   snapshot = { available: true, persistent: true, local: Array.from({ length: 64 }, (_, i) => ({
-    id: "11111111-1111-4111-8111-111111111111", baseUrl: "https://localhost/" + "a".repeat(7000), modelId: "m", keyEntered: false, key: "DO_NOT_COPY"
+    id: "11111111-1111-4111-8111-111111111111", baseUrl: "https://localhost/" + "a".repeat(7000), modelId: "m", keyEntered: false, key: "DO_NOT_COPY",
+    contextWindow: 128000, maxTokens: 8192
   })) };
   await assert.rejects(dispatch("connections.list"), e => e.details?.reason === "read_limit");
   await assert.rejects(dispatch("connections.list", { extra: true }), { code: "invalid_params" });

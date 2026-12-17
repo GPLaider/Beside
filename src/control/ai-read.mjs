@@ -239,7 +239,7 @@ function connections(read) {
   const snapshot = read.connections();
   if (!Array.isArray(snapshot.local) || snapshot.local.length > 64) throw refused('read_limit');
   return { source: 'memory', freshness: 'unverified', available: snapshot.available, persistent: snapshot.persistent,
-    local: snapshot.local.map(item => ({ id: id(item.id), baseUrl: item.baseUrl, modelId: item.modelId, keyEntered: item.keyEntered })) };
+    local: snapshot.local.map(item => ({ id: id(item.id), baseUrl: item.baseUrl, modelId: item.modelId, keyEntered: item.keyEntered, contextWindow: item.contextWindow, maxTokens: item.maxTokens })) };
 }
 
 const handlers = { 'connections.list': connections, 'models.defaults': read => read.defaults(), 'session.list': list, 'session.show': show, 'session.search': search, 'models.list': models, 'accounts.status': accounts };

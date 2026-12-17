@@ -12,6 +12,7 @@ export function validPrompt(text) {
 const object = (properties, required = Object.keys(properties)) => ({ type: 'object', properties, required, additionalProperties: false });
 const str = (maxLength, pattern) => ({ type: 'string', maxLength, ...(pattern ? { pattern: pattern.source } : {}) });
 const id = str(36, SESSION_ID);
+const int = (minimum, maximum) => ({ type: 'integer', minimum, maximum });
 const status = (...values) => ({ type: 'string', enum: values });
 const nullable = value => ({ anyOf: [value, { type: 'null' }] });
 const command = (name, summary, params, result, args, options) => {
@@ -33,9 +34,9 @@ export const AI_WRITE_COMMANDS = Object.freeze([
     { provider: str(100), status: status('stored') }, ['provider'], ['key-stdin']), domain: 'D08' },
   { ...command('keys.remove', '정확 제공자의 저장 키 제거. 없는 키도 정상 완료', object({ provider: str(100, /^[\w-]{1,100}$/) }),
     { provider: str(100), status: status('absent') }, ['provider'], []), domain: 'D08' },
-  { ...command('connections.add', '로컬/OpenAI 호환 연결 새로 등록. 같은 주소도 새 UUID; 키는 명시 --key-stdin으로만 끝 줄바꿈 없이 입력',
-    object({ baseUrl: str(2048), modelId: str(256), key: str(8192) }, ['baseUrl', 'modelId']),
-    { id, status: status('added') }, [], ['base-url', 'model', 'key-stdin']), domain: 'D08' },
+  { ...command('connections.add', '로컬/OpenAI 호환 연결 새로 등록. 같은 주소도 새 UUID; 키는 명시 --key-stdin으로만 끝 줄바꿈 없이 입력. 컨텍스트·출력 한도는 선택',
+    object({ baseUrl: str(2048), modelId: str(256), key: str(8192), contextWindow: int(4096, 2000000), maxTokens: int(256, 262144) }, ['baseUrl', 'modelId']),
+    { id, status: status('added') }, [], ['base-url', 'model', 'key-stdin', 'context-window', 'max-tokens']), domain: 'D08' },
   { ...command('connections.remove', '정확 UUID 연결을 없앰. 없는 UUID도 정상 완료; 진행 중 추론 취소 아님', object({ id }),
     { id, status: status('absent') }, ['id'], []), domain: 'D08' },
   { ...command('models.defaults.set', 'AI 기본값 한 항목 저장: reasoning low|medium|high|xhigh|max 또는 follow-up queue|steer. 현재 대화·열린 패널은 변경하지 않음',

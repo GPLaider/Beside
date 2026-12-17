@@ -46,7 +46,7 @@ const OPTIONS = {
   level: { type: 'string' }, instructions: { type: 'string' }, result: { type: 'string' },
   order: { type: 'string' }, limit: { type: 'string' }, after: { type: 'string' }, revision: { type: 'string' }, offset: { type: 'string' },
   'if-revision': { type: 'string' },
-  provider: { type: 'string' }, model: { type: 'string' }, account: { type: 'string' }, reasoning: { type: 'string' }, stdin: { type: 'boolean' }, 'key-stdin': { type: 'boolean' }, 'base-url': { type: 'string' },
+  provider: { type: 'string' }, model: { type: 'string' }, account: { type: 'string' }, reasoning: { type: 'string' }, stdin: { type: 'boolean' }, 'key-stdin': { type: 'boolean' }, 'base-url': { type: 'string' }, 'context-window': { type: 'string' }, 'max-tokens': { type: 'string' },
   snapshot: { type: 'string' }, ref: { type: 'string' }, text: { type: 'string' }, value: { type: 'string' }, setting: { type: 'string' }, document: { type: 'string' },
   'case-sensitive': { type: 'string' }, 'entire-word': { type: 'string' }, 'match-diacritics': { type: 'string' }, highlight: { type: 'string' },
   help: { type: 'boolean', short: 'h' }, version: { type: 'boolean' },
@@ -1026,6 +1026,11 @@ async function run(name, rest, context) {
       params.key = await readPromptInput(process.stdin, context.signal);
     } else if (name === 'connections.add') {
       params.baseUrl = context.values['base-url']; params.modelId = context.values.model;
+      for (const [option, field] of [['context-window', 'contextWindow'], ['max-tokens', 'maxTokens']]) {
+        if (context.values[option] === undefined) continue;
+        if (!/^[0-9]+$/.test(context.values[option])) throw new ControlError('usage_error');
+        params[field] = Number(context.values[option]);
+      }
       if (context.values['key-stdin']) params.key = await readPromptInput(process.stdin, context.signal);
     } else if (name === 'session.new') {
       for (const key of ['provider', 'model', 'account', 'reasoning']) if (context.values[key] !== undefined) params[key] = context.values[key];

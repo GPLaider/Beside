@@ -1630,3 +1630,21 @@ test('hub search waits for composition, drops an older query’s answer, pages o
   assert.deepEqual([cards().map(card => card.dataset.sessionId), f.node('hub-empty').hidden], [['old-session'], true]);
   assert.equal(pending.length, 8);
 });
+
+test('local model form sends optional context window and max output limits', async () => {
+  const f = fixture(); await f.boot();
+  f.node('local-url').value = 'https://api.example.test/v1';
+  f.node('local-model').value = 'deepseek/deepseek-v4.1-flash-eco';
+  f.node('local-key').value = 'SYNTHETIC_KEY';
+  f.node('local-context').value = '1000000';
+  f.node('local-max').value = '32768';
+  await f.node('local-form').onsubmit({ preventDefault() {} });
+  const sent = f.requests.filter(request => request.path === 'connections' && request.method === 'POST').at(-1);
+  assert.deepEqual(sent.data, { baseUrl: 'https://api.example.test/v1', modelId: 'deepseek/deepseek-v4.1-flash-eco', key: 'SYNTHETIC_KEY', contextWindow: 1000000, maxTokens: 32768 });
+  assert.equal(f.node('local-key').value, '');
+  f.node('local-context').value = '';
+  f.node('local-max').value = '';
+  await f.node('local-form').onsubmit({ preventDefault() {} });
+  const defaults = f.requests.filter(request => request.path === 'connections' && request.method === 'POST').at(-1);
+  assert.deepEqual(defaults.data, { baseUrl: 'https://api.example.test/v1', modelId: 'deepseek/deepseek-v4.1-flash-eco', key: '', });
+});

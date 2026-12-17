@@ -1364,11 +1364,19 @@ $('key-remove').onclick = async () => {
 };
 $('local-form').onsubmit = async event => {
   event.preventDefault();
+  const connection = { baseUrl: $('local-url').value, modelId: $('local-model').value, key: $('local-key').value };
+  for (const [id, field] of [['local-context', 'contextWindow'], ['local-max', 'maxTokens']]) {
+    const raw = $(id).value.trim();
+    if (!raw) continue;
+    const value = Number(raw);
+    if (!Number.isSafeInteger(value)) { $('local-note').textContent = '컨텍스트와 출력 토큰은 정수로 입력해 주세요.'; return; }
+    connection[field] = value;
+  }
   try {
-    await api('connections', { baseUrl: $('local-url').value, modelId: $('local-model').value, key: $('local-key').value });
+    await api('connections', connection);
     $('local-key').value = ''; await refreshConnections(); await reloadModels();
     $('local-note').textContent = '모델을 추가했어요. 모델 메뉴에서 선택하고 새 대화를 시작하세요.';
-  } catch (error) { $('local-note').textContent = error.code === 'storage_unavailable' ? 'Keychain 저장소를 사용할 수 없어요.' : '주소와 모델 이름을 확인해 주세요. 주소에 비밀번호나 쿼리는 넣을 수 없어요.'; }
+  } catch (error) { $('local-note').textContent = error.code === 'storage_unavailable' ? 'Keychain 저장소를 사용할 수 없어요.' : '주소·모델 이름과 토큰 한도를 확인해 주세요. 주소에 비밀번호나 쿼리는 넣을 수 없어요.'; }
 };
 $('stop').onclick = () => { muted = true; controls(); status(compacting ? '요약을 취소하는 중' : '중단하는 중', true); render(); command({ type: 'interrupt' }); };
 $('jump-latest').onclick = () => jumpToLatest(true);

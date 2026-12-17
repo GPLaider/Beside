@@ -541,7 +541,7 @@ test('a model change is checked without a request: usable now, its levels and im
   // A small window keeps a quarter of itself for the answer.
   assert.equal(runtime.modelInfo({ provider: 'openai', id: 'tiny' }, []).contextLimit, 6000);
   const toLocal = runtime.modelInfo({ provider: 'beside-local', id: local }, history);
-  assert.deepEqual(toLocal, { levels: ['off'], images: false, contextLimit: null, omitted: { images: 2, reasoning: 3 } });
+  assert.deepEqual(toLocal, { levels: ['off'], images: false, contextLimit: 128000 - 16384, omitted: { images: 2, reasoning: 3 } });
   // Another account's answer is not this account's own; this account's is.
   const toChat = runtime.modelInfo({ provider: 'beside-chatgpt', id: 'chat-model', profileId: 'profile-a' }, history);
   assert.deepEqual([toChat.contextLimit, toChat.omitted.reasoning, toChat.levels], [null, 2, ['low', 'high']]);
@@ -549,10 +549,12 @@ test('a model change is checked without a request: usable now, its levels and im
   assert.equal(runtime.modelInfo({ provider: 'beside-chatgpt', id: 'listed-model', profileId: 'profile-a' }, []).contextLimit, 272000 - 16384);
   assert.equal(runtime.contextLimit({ provider: 'beside-chatgpt', id: 'odd-model', profileId: 'profile-a' }), null);
   assert.deepEqual([runtime.contextLimit({ provider: 'beside-local', id: local }), runtime.contextLimit({ provider: 'openai', id: 'tiny' }),
-    runtime.contextLimit({ provider: 'beside-local', id: 'gone' })], [null, 6000, null]);
+    runtime.contextLimit({ provider: 'beside-local', id: 'gone' })], [128000 - 16384, 6000, null]);
+  const sized = await runtime.connections.addLocal({ baseUrl: 'http://127.0.0.1:9/v1', modelId: 'large-local', contextWindow: 1000000, maxTokens: 32768 });
+  assert.deepEqual(runtime.modelInfo({ provider: 'beside-local', id: sized }, []).contextLimit, 1000000 - 16384);
   // The agent's check is about the model its request runs on.
   const running = runtime.createAgent({ model: { provider: 'openai', id: 'tiny' }, messages: [], sessionId: 'limit' });
-  assert.deepEqual([running.contextLimit(), running.contextLimit({ provider: 'beside-local', id: local })], [6000, null]);
+  assert.deepEqual([running.contextLimit(), running.contextLimit({ provider: 'beside-local', id: local })], [6000, 128000 - 16384]);
   await running.dispose();
   // Not usable now: no key, no such connection, an account not connected.
   for (const selection of [{ provider: 'anthropic', id: 'claude-sonnet-4-5' }, { provider: 'beside-local', id: 'gone' },

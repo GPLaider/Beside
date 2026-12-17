@@ -8061,7 +8061,9 @@ def connections_write_matches(answer, instance, status, before, after, entry=Non
     """Exact acknowledgement and observed list delta, not an inferred vault call count."""
     id=answer.get('id')
     if answer!={'instanceId':instance,'id':id,'status':status} or not isinstance(id,str) or not re.fullmatch(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}',id):return False
-    if status=='added':return id not in {r['id'] for r in before} and after==[*before,dict(id=id,**entry)]
+    if status=='added':
+      expected=dict(contextWindow=128000,maxTokens=8192,**entry)
+      return id not in {r['id'] for r in before} and after==[*before,dict(id=id,**expected)]
     return status=='absent' and after==[r for r in before if r['id']!=id]
 
 

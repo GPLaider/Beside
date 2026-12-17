@@ -1,4 +1,4 @@
-import { Connections, LOCAL_PROVIDER } from './connections.mjs';
+import { Connections, LOCAL_PROVIDER, DEFAULT_LOCAL_CONTEXT_WINDOW, DEFAULT_LOCAL_MAX_TOKENS } from './connections.mjs';
 import { streamSimple as streamLocal } from '@earendil-works/pi-ai/api/openai-completions';
 import { Agent, generateSummary, DEFAULT_COMPACTION_SETTINGS } from '@earendil-works/pi-agent-core';
 import { getSupportedThinkingLevels } from '@earendil-works/pi-ai';
@@ -130,7 +130,8 @@ export class ModelRuntime {
       const item = this.connections.state.local.find(item => item.id === selection.id);
       if (!item) throw new Error('Local model connection is unavailable');
       return { provider: LOCAL_PROVIDER, api: 'openai-completions', id: item.modelId, name: item.modelId,
-        baseUrl: item.baseUrl, reasoning: false, input: ['text'], contextWindow: 32768, maxTokens: 4096,
+        baseUrl: item.baseUrl, reasoning: false, input: ['text'],
+        contextWindow: item.contextWindow ?? DEFAULT_LOCAL_CONTEXT_WINDOW, maxTokens: item.maxTokens ?? DEFAULT_LOCAL_MAX_TOKENS,
         cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
         compat: { supportsStore: false, supportsDeveloperRole: false, supportsReasoningEffort: false, maxTokensField: 'max_tokens' } };
     }
@@ -153,13 +154,13 @@ export class ModelRuntime {
 
   // The size a request to this model must stay under, estimated: its context
   // window less room for the answer, as pi's (and Aside's) compaction reserves
-  // it. Null when the window is not known: pi's model data has it for an API
-  // key's model and a ChatGPT account's catalog may list it; a local server's
-  // is never assumed.
+  // it. Null when the window is not known: a ChatGPT account's catalog may
+  // omit it. Local/OpenAI-compatible connections use their configured window
+  // (or the default) so automatic compaction can fit requests to their server.
   contextLimit(selection) {
     let target;
     try { target = this.resolve(selection); } catch { return null; }
-    const window = selection.provider === LOCAL_PROVIDER ? null : selection.provider === CHATGPT_PROVIDER ? target.listedContextWindow : target.contextWindow;
+    const window = selection.provider === LOCAL_PROVIDER ? target.contextWindow : selection.provider === CHATGPT_PROVIDER ? target.listedContextWindow : target.contextWindow;
     if (!Number.isSafeInteger(window) || window <= 0) return null;
     return window - Math.min(DEFAULT_COMPACTION_SETTINGS.reserveTokens, Math.floor(window / 4));
   }

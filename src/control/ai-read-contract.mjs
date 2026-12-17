@@ -57,7 +57,7 @@ const command = (name, domain, summary, params, result, args = [], options = [])
 export const AI_READ_COMMANDS = Object.freeze([
   command('connections.list', 'D08', '저장된 로컬/OpenAI 호환 연결의 메모리 목록. 키 유효성·원격 상태 확인 아님', object({}),
     object({ source: { const: 'memory' }, freshness: { const: 'unverified' }, available: bool, persistent: bool,
-      local: array(object({ id, baseUrl: str(L.responseBytes), modelId: str(256), keyEntered: bool }), 64) })),
+      local: array(object({ id, baseUrl: str(L.responseBytes), modelId: str(256), keyEntered: bool, contextWindow: int(4096, 2000000), maxTokens: int(256, 262144) }), 64) })),
   command('models.defaults', 'D08', 'AI 기본값 조회. 새 패널의 선호값이며 CLI 새 대화에 자동 적용하지 않음', object({}), object(DEFAULTS_FIELDS)),
   command('session.list', 'D07', '대상 instance의 저장된 대화 목록과 짧은 미리보기',
     object(listPage, []), object({ items: array(sessionListItem, L.sessions), next: nullable(position), truncated: bool }), [], ['order', 'limit', 'after']),

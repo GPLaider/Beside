@@ -59,10 +59,12 @@
           <label>API 주소<input id="local-url" type="url" required placeholder="http://127.0.0.1:11434/v1" autocomplete="off"></label>
           <label>모델 이름<input id="local-model" required placeholder="서버의 모델 이름" autocomplete="off"></label>
           <label>API 키 (선택)<input id="local-key" type="password" autocomplete="off" spellcheck="false"></label>
+          <label>컨텍스트 창 (토큰, 선택)<input id="local-context" type="number" min="4096" max="2000000" step="1024" inputmode="numeric" placeholder="128000" autocomplete="off"></label>
+          <label>최대 출력 토큰 (선택)<input id="local-max" type="number" min="256" max="262144" step="256" inputmode="numeric" placeholder="8192" autocomplete="off"></label>
           <button class="primary-button">모델 추가</button>
         </form>
         <div id="local-connections"></div>
-        <small id="local-note">모델 설치나 자동 탐색 없이 지정한 서버에 연결해요.</small>
+        <small id="local-note">모델 설치나 자동 탐색 없이 지정한 서버에 연결해요. 비워 두면 컨텍스트 128,000·출력 8,192 토큰을 사용해요.</small>
       </fieldset>
       <!-- Aside's Follow-up behavior: what a message sent while a response runs does. -->
       <fieldset id="chat-settings" class="settings-card"><legend>응답 중 보낸 메시지</legend>

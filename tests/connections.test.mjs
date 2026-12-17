@@ -21,9 +21,25 @@ test('serialized Keychain updates survive restart and deletion without exposing 
   assert.equal(second.state.keys.openai, 'FAKE_KEY'); assert.equal(second.state.keys.anthropic, 'OTHER_KEY');
   assert.equal(second.state.local.length, 1);
   assert.ok(!JSON.stringify(second.snapshot()).includes('SECRET'));
+  assert.deepEqual(second.snapshot().local.map(item => [item.contextWindow, item.maxTokens]), [[128000, 8192]]);
   await second.setKey('openai', ''); await second.removeLocal(second.snapshot().local[0].id);
   const third = new Connections(storage); await third.init();
   assert.equal(third.state.keys.openai, undefined); assert.equal(third.state.local.length, 0);
+});
+test('local connection limits are validated and older saved records receive defaults', async () => {
+  const storage = vault(), connections = new Connections(storage); await connections.init();
+  await connections.addLocal({ baseUrl: 'http://127.0.0.1:11434/v1', modelId: 'm', contextWindow: 1000000, maxTokens: 32768 });
+  assert.deepEqual(connections.snapshot().local.map(({ contextWindow, maxTokens }) => [contextWindow, maxTokens]), [[1000000, 32768]]);
+  for (const bad of [{ contextWindow: 4000 }, { contextWindow: 2000001 }, { maxTokens: 100 }, { maxTokens: 300000 },
+    { contextWindow: 4096, maxTokens: 4096 }, { contextWindow: '128000' }, { maxTokens: 1.5 }]) {
+    assert.throws(() => connections.addLocal({ baseUrl: 'http://127.0.0.1:11434/v1', modelId: 'm', ...bad }), { code: 'connection_invalid' });
+  }
+  // A record written before limits existed is migrated with defaults, keeping its id and key.
+  const legacy = { version: 1, keys: {}, local: [{ id: '11111111-1111-4111-8111-111111111111', baseUrl: 'http://127.0.0.1:11434/v1', modelId: 'old', key: 'LOCAL_SECRET' }] };
+  const old = vault(); old.load = async () => structuredClone(legacy);
+  const migrated = new Connections(old); await migrated.init();
+  assert.deepEqual(migrated.snapshot().local, [{ id: legacy.local[0].id, baseUrl: legacy.local[0].baseUrl, modelId: 'old', keyEntered: true, contextWindow: 128000, maxTokens: 8192 }]);
+  assert.equal(migrated.state.local[0].key, 'LOCAL_SECRET');
 });
 test('unavailable or corrupt storage never falls back to memory or overwrites saved data', async () => {
   for (const saved of [{ version: 999 }, { version: 1, keys: {}, local: [{ id: 'bad' }] }]) {
@@ -78,6 +94,7 @@ for (const [key, brotli] of [['', false], ['SYNTHETIC_LOCAL_KEY', false], ['', t
   await agent.prompt('Test only');
   assert.equal(requests.length, 1); assert.equal(requests[0].url, '/v1/chat/completions');
   assert.equal(requests[0].body.model, 'actual-model');
+  assert.equal(requests[0].body.max_tokens, 8192);
   assert.equal(requests[0].authorization, key ? `Bearer ${key}` : undefined);
   assert.equal(agent.state.messages.at(-1).stopReason, 'stop');
   assert.equal(agent.state.messages.at(-1).content[0].text, 'Local OK');

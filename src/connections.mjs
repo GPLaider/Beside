@@ -1,6 +1,13 @@
 import { randomUUID } from 'node:crypto';
 
 export const LOCAL_PROVIDER = 'beside-local';
+// Local/OpenAI-compatible servers do not advertise their limits. These defaults
+// replace the old fixed 32K window; users can set the real window and output
+// budget for their server when adding the connection.
+export const DEFAULT_LOCAL_CONTEXT_WINDOW = 128000;
+export const DEFAULT_LOCAL_MAX_TOKENS = 8192;
+export const LOCAL_CONTEXT_WINDOW_LIMITS = Object.freeze([4096, 2000000]);
+export const LOCAL_MAX_TOKENS_LIMITS = Object.freeze([256, 262144]);
 const invalid = message => Object.assign(new Error(message), { code: "connection_invalid" });
 const unavailable = () => Object.assign(new Error('Secure connection storage unavailable'), { code: 'storage_unavailable' });
 export function validateEndpoint(value) {
@@ -12,7 +19,12 @@ export function validateEndpoint(value) {
 function validKey(key) { return typeof key === 'string' && key.length <= 8192 && !/[\r\n\u0000]/.test(key); }
 function validateLocal(input) {
   if (!input || typeof input.modelId !== 'string' || !input.modelId.trim() || input.modelId.length > 256 || /[\u0000-\u001f\u007f]/.test(input.modelId) || !validKey(input.key || '')) throw invalid('Invalid local model');
-  return { baseUrl: validateEndpoint(input.baseUrl), modelId: input.modelId.trim(), key: (input.key || '').trim() };
+  const contextWindow = input.contextWindow === undefined ? DEFAULT_LOCAL_CONTEXT_WINDOW : input.contextWindow;
+  const maxTokens = input.maxTokens === undefined ? DEFAULT_LOCAL_MAX_TOKENS : input.maxTokens;
+  if (!Number.isSafeInteger(contextWindow) || contextWindow < LOCAL_CONTEXT_WINDOW_LIMITS[0] || contextWindow > LOCAL_CONTEXT_WINDOW_LIMITS[1] ||
+      !Number.isSafeInteger(maxTokens) || maxTokens < LOCAL_MAX_TOKENS_LIMITS[0] || maxTokens > LOCAL_MAX_TOKENS_LIMITS[1] ||
+      maxTokens >= contextWindow) throw invalid('Invalid local model limits');
+  return { baseUrl: validateEndpoint(input.baseUrl), modelId: input.modelId.trim(), key: (input.key || '').trim(), contextWindow, maxTokens };
 }
 
 // An independent root-bound Keychain record, never the ChatGPT OAuth record.
@@ -30,7 +42,8 @@ export class Connections {
         if (saved?.version !== 1 || !saved.keys || typeof saved.keys !== 'object' || Array.isArray(saved.keys) || !Array.isArray(saved.local) || saved.local.length > 64 || Object.keys(saved.keys).length > 100 ||
           Object.entries(saved.keys).some(([provider, key]) => !/^[\w-]{1,100}$/.test(provider) || !validKey(key)) ||
           saved.local.some(item => !/^[0-9a-f-]{36}$/.test(item.id) || !validateLocal(item)) || new Set(saved.local.map(item => item.id)).size !== saved.local.length) throw unavailable();
-        this.state = structuredClone(saved);
+        // Records saved before limits existed keep the same id/key and receive the defaults.
+        this.state = { ...structuredClone(saved), local: structuredClone(saved.local.map(item => ({ id: item.id, ...validateLocal(item) }))) };
       }
     } catch { this.available = false; this.state = { version: 1, keys: {}, local: [] }; }
   }
