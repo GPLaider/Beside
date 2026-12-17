@@ -2,9 +2,9 @@ import { randomUUID } from 'node:crypto';
 
 export const LOCAL_PROVIDER = 'beside-local';
 // Local/OpenAI-compatible servers do not advertise their limits. These defaults
-// replace the old fixed 32K window; users can set the real window and output
+// give modern long-context models room by default; users can set a smaller window and output
 // budget for their server when adding the connection.
-export const DEFAULT_LOCAL_CONTEXT_WINDOW = 128000;
+export const DEFAULT_LOCAL_CONTEXT_WINDOW = 1000000;
 export const DEFAULT_LOCAL_MAX_TOKENS = 8192;
 export const LOCAL_CONTEXT_WINDOW_LIMITS = Object.freeze([4096, 2000000]);
 export const LOCAL_MAX_TOKENS_LIMITS = Object.freeze([256, 262144]);

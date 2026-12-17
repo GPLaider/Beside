@@ -36,7 +36,7 @@ test('CLI connection writes share GUI storage, exact UUIDs and retained replay w
   const gui = await (await f.gui('/api/connections')).json();
   assert.deepEqual(gui.local.map(x => x.id), [first.id, second.id]);
   assert.deepEqual(gui.local.map(x => x.keyEntered), [true, false]);
-  assert.deepEqual(gui.local.map(x => [x.contextWindow, x.maxTokens]), [[128000, 8192], [1000000, 32768]]);
+  assert.deepEqual(gui.local.map(x => [x.contextWindow, x.maxTokens]), [[1000000, 8192], [1000000, 32768]]);
   const badLimit = await cli(['connections', 'add', '--base-url', endpoint, '--model', 'synthetic', '--context-window', '4000'], { directory: f.directory });
   assert.notEqual(badLimit.code, 0);
   assert.equal(badLimit.json.error.code, 'usage_error');

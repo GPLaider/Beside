@@ -4,7 +4,7 @@ Build and open the app using [BUILDING](BUILDING.md). The conversation panel and
 
 ## Choose a model connection
 
-Use the panel's settings to enter a supported provider API key, connect a ChatGPT subscription through its interactive sign-in flow, or register an OpenAI-compatible server's `/v1` address and model name. A local/compatible connection can also set its context window and maximum output tokens (defaults: 128,000 and 8,192); automatic and manual compaction use the configured context window. Beside does not install a local model server. Registration and a stored key do not prove that a server is reachable or a key is valid.
+Use the panel's settings to enter a supported provider API key, connect a ChatGPT subscription through its interactive sign-in flow, or register an OpenAI-compatible server's `/v1` address and model name. A local/compatible connection can also set its context window and maximum output tokens (defaults: 1,000,000 and 8,192); automatic and manual compaction use the configured context window. Beside does not install a local model server. Registration and a stored key do not prove that a server is reachable or a key is valid.
 
 Connections and authentication belong to the app profile. The credential helper uses macOS Keychain; an unavailable or denied helper does not trigger a plaintext credential fallback. Do not share profile directories, run-discovery files or credential exports in bug reports.
 
