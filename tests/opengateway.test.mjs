@@ -18,6 +18,9 @@ test('OpenGateway is a built-in OpenAI-compatible provider gated by an explicit 
     const resolved = runtime.resolve(selection);
     assert.equal(resolved.baseUrl, OPENGATEWAY_BASE_URL);
     assert.equal(resolved.api, 'openai-completions');
+    assert.equal(resolved.contextWindow, 1000000);
+    assert.equal(resolved.maxTokens, 32768);
+    assert.equal(runtime.contextLimit(selection), 1000000 - 16384);
     assert.equal(runtime.canDispatch(selection), false);
 
     await runtime.setKey(OPENGATEWAY_PROVIDER, 'FAKE_EXPLICIT_KEY');
@@ -65,6 +68,7 @@ test('OpenGateway sends its prefixed model id and explicit key to chat completio
   assert.equal(requests[0].url, '/v1/chat/completions');
   assert.equal(requests[0].authorization, 'Bearer FAKE_EXPLICIT_KEY');
   assert.equal(requests[0].body.model, id);
+  assert.equal(requests[0].body.max_tokens, 32768);
   assert.ok(!('reasoning_effort' in requests[0].body) && !('reasoning' in requests[0].body) && !('thinking' in requests[0].body));
   assert.equal(agent.state.messages.at(-1).stopReason, 'stop');
   assert.equal(agent.state.messages.at(-1).content[0].text, 'OpenGateway OK');
